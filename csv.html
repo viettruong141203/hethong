@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hệ thống Data.csv - viettruong141203/hethong</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; max-width: 720px; margin: 20px auto; padding: 0 16px; }
+    .card { background: #1e293b; padding: 16px; border-radius: 12px; margin-bottom: 16px; border: 1px solid #334155; }
+    input, button { padding: 10px 12px; border-radius: 8px; border: 1px solid #475569; font-size: 14px; }
+    input { background: #0f172a; color: #fff; width: 100%; box-sizing: border-box; margin-bottom: 10px; }
+    button { background: #3b82f6; color: #fff; border: none; cursor: pointer; font-weight: 600; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.del { background: #ef4444; padding: 4px 8px; font-size: 12px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+    th, td { border-bottom: 1px solid #334155; padding: 10px 8px; text-align: left; }
+    th { color: #94a3b8; }
+    .row-grid { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; }
+    #status { font-size: 13px; color: #38bdf8; margin-top: 8px; }
+  </style>
+</head>
+<body>
+
+  <!-- Khu vực nhập Token 1 lần (lưu trên trình duyệt, không lộ lên GitHub) -->
+  <div class="card">
+    <h3>1. Kết nối Repo: viettruong141203/hethong</h3>
+    <input id="token" type="password" placeholder="Dán GitHub Token (github_pat_...) vào đây">
+    <button onclick="saveConfig()">Lưu Token & Kết nối</button>
+    <div id="status"></div>
+  </div>
+
+  <!-- Khu vực thêm dòng mới -->
+  <div class="card">
+    <h3>2. Thêm dữ liệu vào Data.csv</h3>
+    <div class="row-grid">
+      <input id="noiDung" placeholder="Nội dung...">
+      <input id="soTien" type="number" placeholder="Số tiền...">
+      <button id="btnAdd" onclick="addNewRow()">+ Thêm</button>
+    </div>
+  </div>
+
+  <!-- Bảng hiển thị dữ liệu -->
+  <div class="card">
+    <h3>3. Dữ liệu hiện tại trên GitHub</h3>
+    <div style="overflow-x: auto;">
+      <table>
+        <thead><tr id="tableHead"></tr></thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script src="github-csv.js"></script>
+  <script>
+    const REPO_CONFIG = {
+      owner: 'viettruong141203',
+      repo: 'hethong',
+      path: 'Data.csv',
+      branch: 'main'
+    };
+
+    let db = null;
+
+    window.onload = () => {
+      const savedToken = localStorage.getItem('gh_token_hethong');
+      if (savedToken) {
+        document.getElementById('token').value = savedToken;
+        initDB(savedToken);
+      }
+    };
+
+    function saveConfig() {
+      const token = document.getElementById('token').value.trim();
+      if (!token) return alert('Vui lòng dán Token vào ô trống!');
+      localStorage.setItem('gh_token_hethong', token);
+      initDB(token);
+    }
+
+    function initDB(token) {
+      db = new GitHubCSV({
+        ...REPO_CONFIG,
+        token: token
+      });
+      loadTable();
+    }
+
+    function setStatus(msg) {
+      document.getElementById('status').textContent = msg;
+    }
+
+    function generateMeta() {
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const yy = String(now.getFullYear()).slice(-2);
+      const mm = pad(now.getMonth() + 1);
+      const dd = pad(now.getDate());
+      const rand = Math.floor(1000 + Math.random() * 9000);
+      const id = `${yy}${mm}${dd}-${rand}`;
+      const time = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())} ${dd}/${mm}/${now.getFullYear()}`;
+      return { id, time };
+    }
+
+    async function loadTable() {
+      if (!db) return;
+      setStatus('Đang tải dữ liệu...');
+      try {
+        const { rows } = await db.read();
+        const thead = document.getElementById('tableHead');
+        const tbody = document.getElementById('tableBody');
+        thead.innerHTML = '';
+        tbody.innerHTML = '';
+
+        if (rows.length === 0) {
+          setStatus('Chưa có file Data.csv. Hãy thử thêm 1 dòng đầu tiên, hệ thống sẽ tự tạo file!');
+          return;
+        }
+
+        rows[0].forEach(col => thead.innerHTML += `<th>${col}</th>`);
+        thead.innerHTML += `<th>Xóa</th>`;
+
+        for (let i = 1; i < rows.length; i++) {
+          const r = rows[i];
+          const tr = document.createElement('tr');
+          r.forEach(cell => tr.innerHTML += `<td>${cell}</td>`);
+          tr.innerHTML += `<td><button class="del" onclick="deleteRow('${r[0]}')">Xóa</button></td>`;
+          tbody.appendChild(tr);
+        }
+        setStatus(`Đã đồng bộ (${rows.length - 1} dòng).`);
+      } catch (e) {
+        setStatus('Lỗi: ' + e.message);
+      }
+    }
+
+    async function addNewRow() {
+      if (!db) return alert('Chưa nhập Token kết nối!');
+      const noiDung = document.getElementById('noiDung').value.trim();
+      const soTien = document.getElementById('soTien').value.trim();
+      if (!noiDung || !soTien) return alert('Nhập đủ nội dung và số tiền!');
+
+      const btn = document.getElementById('btnAdd');
+      btn.disabled = true;
+      setStatus('Đang ghi lên GitHub...');
+
+      try {
+        const { rows } = await db.read();
+        // Nếu file chưa tồn tại, tự động thêm dòng tiêu đề trước
+        if (rows.length === 0) {
+          await db.appendRow(['ID', 'NoiDung', 'SoTien', 'ThoiGian']);
+        }
+        const { id, time } = generateMeta();
+        await db.appendRow([id, noiDung, soTien, time]);
+        
+        document.getElementById('noiDung').value = '';
+        document.getElementById('soTien').value = '';
+        await loadTable();
+      } catch (e) {
+        setStatus('Lỗi: ' + e.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function deleteRow(id) {
+      if (!confirm(`Xóa dòng ${id}?`)) return;
+      setStatus('Đang xóa...');
+      try {
+        await db.updateOrDeleteById(id, null);
+        await loadTable();
+      } catch (e) {
+        setStatus('Lỗi: ' + e.message);
+      }
+    }
+  </script>
+</body>
+</html>
