@@ -14,12 +14,12 @@
     button.edit { background: #f59e0b; padding: 4px 8px; font-size: 12px; margin-right: 4px; color: #0f172a; }
     button.del { background: #ef4444; padding: 4px 8px; font-size: 12px; }
     button.cancel { background: #64748b; display: none; }
+    button.refresh { background: #334155; font-size: 12px; padding: 6px 10px; float: right; }
     table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
     th, td { border-bottom: 1px solid #334155; padding: 10px 8px; text-align: left; white-space: nowrap; }
     th { color: #94a3b8; }
     .row-grid { display: grid; grid-template-columns: 1fr 1fr auto auto; gap: 8px; align-items: start; }
-    #status { font-size: 13px; color: #38bdf8; margin-top: 8px; }
-    #tokenBox { display: none; margin-top: 12px; }
+    #status { font-size: 13px; color: #38bdf8; margin-top: 4px; }
     @media (max-width: 600px) {
       .row-grid { grid-template-columns: 1fr; }
     }
@@ -27,21 +27,14 @@
 </head>
 <body>
 
-  <!-- 1. Trạng thái & Cài đặt Token -->
   <div class="card">
-    <h3>1. Kết nối Repo: viettruong141203/hethong</h3>
-    <div id="status">Đang kiểm tra kết nối...</div>
-    
-    <!-- Khung này chỉ hiện ra khi trình duyệt chưa có Token -->
-    <div id="tokenBox">
-      <input id="tokenInput" type="password" placeholder="Dán GitHub Token (github_pat_...) vào đây">
-      <button onclick="saveManualToken()">Lưu Token</button>
-    </div>
+    <button class="refresh" onclick="loadTable()">↻ Làm mới</button>
+    <h3 style="margin-top:0;">Hệ thống Data.csv (viettruong141203/hethong)</h3>
+    <div id="status">Đang kết nối...</div>
   </div>
 
-  <!-- 2. Form Thêm / Sửa dữ liệu -->
   <div class="card">
-    <h3 id="formTitle">2. Thêm dữ liệu vào Data.csv</h3>
+    <h3 id="formTitle" style="margin-top:0;">Thêm dữ liệu mới</h3>
     <div class="row-grid">
       <input id="noiDung" placeholder="Nội dung...">
       <input id="soTien" type="number" placeholder="Số tiền...">
@@ -50,9 +43,8 @@
     </div>
   </div>
 
-  <!-- 3. Bảng dữ liệu -->
   <div class="card">
-    <h3>3. Dữ liệu hiện tại trên GitHub</h3>
+    <h3 style="margin-top:0;">Dữ liệu hiện tại trên GitHub</h3>
     <div style="overflow-x: auto;">
       <table>
         <thead><tr id="tableHead"></tr></thead>
@@ -61,52 +53,17 @@
     </div>
   </div>
 
-  <script src="github-csv.js"></script>
   <script>
-    const STORAGE_KEY = 'gh_token_hethong';
-    let db = null;
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbzLdwda2m8XtxB6_tTNQP0Mi-Ql9CBjYk7pZcAldaWjKzjVriBmsqf6fU6kz-SXvX0r1A/exec';
+
     let editingId = null;
 
-    window.onload = () => {
-      const urlParams = new URLSearchParams(window.location.search);
-      const urlToken = urlParams.get('token');
+    window.onload = () => loadTable();
 
-      // Nếu mở bằng link có kèm ?token=... -> Tự lưu và làm sạch thanh địa chỉ
-      if (urlToken) {
-        localStorage.setItem(STORAGE_KEY, urlToken.trim());
-        window.history.replaceState({}, document.title, window.location.pathname);
-      }
-
-      const activeToken = localStorage.getItem(STORAGE_KEY);
-      if (activeToken) {
-        initDB(activeToken);
-      } else {
-        setStatus('Chưa có Token kết nối. Vui lòng nhập Token bên dưới hoặc mở qua link ?token=...');
-        document.getElementById('tokenBox').style.display = 'block';
-      }
-    };
-
-    function saveManualToken() {
-      const val = document.getElementById('tokenInput').value.trim();
-      if (!val) return alert('Vui lòng dán Token vào ô trống!');
-      localStorage.setItem(STORAGE_KEY, val);
-      document.getElementById('tokenBox').style.display = 'none';
-      initDB(val);
-    }
-
-    function initDB(token) {
-      db = new GitHubCSV({
-        owner: 'viettruong141203',
-        repo: 'hethong',
-        path: 'Data.csv',
-        branch: 'main',
-        token: token
-      });
-      loadTable();
-    }
-
-    function setStatus(msg) {
-      document.getElementById('status').textContent = msg;
+    function setStatus(msg, isError = false) {
+      const el = document.getElementById('status');
+      el.textContent = msg;
+      el.style.color = isError ? '#f87171' : '#38bdf8';
     }
 
     function generateMeta() {
@@ -123,7 +80,7 @@
 
     function startEdit(id, noiDung, soTien) {
       editingId = id;
-      document.getElementById('formTitle').textContent = `2. Đang sửa dòng: ${id}`;
+      document.getElementById('formTitle').textContent = `Đang sửa dòng: ${id}`;
       document.getElementById('noiDung').value = noiDung;
       document.getElementById('soTien').value = soTien;
       document.getElementById('btnSave').textContent = 'Lưu thay đổi';
@@ -134,7 +91,7 @@
 
     function resetForm() {
       editingId = null;
-      document.getElementById('formTitle').textContent = '2. Thêm dữ liệu vào Data.csv';
+      document.getElementById('formTitle').textContent = 'Thêm dữ liệu mới';
       document.getElementById('noiDung').value = '';
       document.getElementById('soTien').value = '';
       document.getElementById('btnSave').textContent = '+ Thêm';
@@ -142,92 +99,96 @@
       document.getElementById('btnCancel').style.display = 'none';
     }
 
-    async function loadTable() {
-      if (!db) return;
-      setStatus('Đang tải dữ liệu...');
-      try {
-        const { rows } = await db.read();
-        const thead = document.getElementById('tableHead');
-        const tbody = document.getElementById('tableBody');
-        thead.innerHTML = '';
-        tbody.innerHTML = '';
+    function renderTable(rows) {
+      const thead = document.getElementById('tableHead');
+      const tbody = document.getElementById('tableBody');
+      thead.innerHTML = '';
+      tbody.innerHTML = '';
 
-        if (rows.length === 0) {
-          setStatus('Chưa có file Data.csv. Hãy thêm 1 dòng đầu tiên để hệ thống tự tạo file!');
-          return;
-        }
+      if (!rows || rows.length === 0) {
+        setStatus('Chưa có file Data.csv. Hãy thêm 1 dòng đầu tiên để hệ thống tự tạo!');
+        return;
+      }
 
-        rows[0].forEach(col => {
-          const th = document.createElement('th');
-          th.textContent = col;
-          thead.appendChild(th);
+      rows[0].forEach(col => {
+        const th = document.createElement('th');
+        th.textContent = col;
+        thead.appendChild(th);
+      });
+      const thAction = document.createElement('th');
+      thAction.textContent = 'Thao tác';
+      thead.appendChild(thAction);
+
+      for (let i = 1; i < rows.length; i++) {
+        const r = rows[i];
+        const tr = document.createElement('tr');
+        
+        r.forEach(cell => {
+          const td = document.createElement('td');
+          td.textContent = cell;
+          tr.appendChild(td);
         });
-        const thAction = document.createElement('th');
-        thAction.textContent = 'Thao tác';
-        thead.appendChild(thAction);
 
-        for (let i = 1; i < rows.length; i++) {
-          const r = rows[i];
-          const tr = document.createElement('tr');
-          
-          r.forEach(cell => {
-            const td = document.createElement('td');
-            td.textContent = cell;
-            tr.appendChild(td);
-          });
+        const tdAction = document.createElement('td');
+        const btnEdit = document.createElement('button');
+        btnEdit.className = 'edit';
+        btnEdit.textContent = 'Sửa';
+        btnEdit.onclick = () => startEdit(r[0], r[1], r[2]);
 
-          const tdAction = document.createElement('td');
-          
-          const btnEdit = document.createElement('button');
-          btnEdit.className = 'edit';
-          btnEdit.textContent = 'Sửa';
-          btnEdit.onclick = () => startEdit(r[0], r[1], r[2]);
+        const btnDel = document.createElement('button');
+        btnDel.className = 'del';
+        btnDel.textContent = 'Xóa';
+        btnDel.onclick = () => deleteRow(r[0]);
 
-          const btnDel = document.createElement('button');
-          btnDel.className = 'del';
-          btnDel.textContent = 'Xóa';
-          btnDel.onclick = () => deleteRow(r[0]);
+        tdAction.append(btnEdit, btnDel);
+        tr.appendChild(tdAction);
+        tbody.appendChild(tr);
+      }
+      setStatus(`Đã đồng bộ (${rows.length - 1} dòng).`);
+    }
 
-          tdAction.append(btnEdit, btnDel);
-          tr.appendChild(tdAction);
-          tbody.appendChild(tr);
-        }
-        setStatus(`Đã đồng bộ (${rows.length - 1} dòng).`);
+    async function loadTable() {
+      setStatus('Đang tải dữ liệu từ GitHub...');
+      try {
+        const res = await fetch(GAS_URL);
+        const data = await res.json();
+        if (data.status !== 'success') throw new Error(data.message);
+        renderTable(data.rows);
       } catch (e) {
-        setStatus('Lỗi: ' + e.message + ' (Kiểm tra lại Token)');
-        document.getElementById('tokenBox').style.display = 'block';
+        setStatus('Lỗi: ' + e.message, true);
       }
     }
 
+    async function sendAction(payload) {
+      const res = await fetch(GAS_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (data.status !== 'success') throw new Error(data.message);
+      renderTable(data.rows);
+    }
+
     async function handleSaveRow() {
-      if (!db) return alert('Chưa có Token kết nối!');
       const noiDung = document.getElementById('noiDung').value.trim();
       const soTien = document.getElementById('soTien').value.trim();
       if (!noiDung || !soTien) return alert('Nhập đủ nội dung và số tiền!');
 
       const btn = document.getElementById('btnSave');
       btn.disabled = true;
-      setStatus(editingId ? `Đang cập nhật dòng ${editingId}...` : 'Đang ghi lên GitHub...');
+      setStatus(editingId ? `Đang cập nhật ${editingId}...` : 'Đang lưu lên GitHub...');
 
       try {
-        const { time } = generateMeta();
-
+        const { id, time } = generateMeta();
         if (editingId) {
-          await db.updateOrDeleteById(editingId, [editingId, noiDung, soTien, time]);
-          resetForm();
+          await sendAction({ action: 'edit', id: editingId, row: [editingId, noiDung, soTien, time] });
         } else {
-          const { rows } = await db.read();
-          if (rows.length === 0) {
-            await db.appendRow(['ID', 'NoiDung', 'SoTien', 'ThoiGian']);
-          }
-          const { id } = generateMeta();
-          await db.appendRow([id, noiDung, soTien, time]);
-          resetForm();
+          await sendAction({ action: 'add', row: [id, noiDung, soTien, time] });
         }
-
-        await loadTable();
+        resetForm();
       } catch (e) {
-        setStatus('Lỗi: ' + e.message);
+        setStatus('Lỗi: ' + e.message, true);
       } finally {
         btn.disabled = false;
       }
@@ -238,10 +199,9 @@
       if (editingId === id) resetForm();
       setStatus('Đang xóa...');
       try {
-        await db.updateOrDeleteById(id, null);
-        await loadTable();
+        await sendAction({ action: 'delete', id: id });
       } catch (e) {
-        setStatus('Lỗi: ' + e.message);
+        setStatus('Lỗi: ' + e.message, true);
       }
     }
   </script>
