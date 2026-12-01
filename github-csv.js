@@ -9,7 +9,6 @@ class GitHubCSV {
     };
   }
 
-  // Đọc toàn bộ file Data.csv (trả về mảng 2 chiều & mã SHA)
   async read() {
     const res = await fetch(`${this.apiUrl}?ref=${this.branch}&t=${Date.now()}`, {
       headers: this.headers
@@ -26,7 +25,6 @@ class GitHubCSV {
     return { rows, sha: data.sha, raw };
   }
 
-  // Thêm 1 dòng mới vào cuối file (tự động thử lại nếu bị xung đột)
   async appendRow(newRowArray, retries = 3) {
     for (let i = 0; i < retries; i++) {
       const { sha, raw } = await this.read();
@@ -39,7 +37,6 @@ class GitHubCSV {
     throw new Error('Xung đột ghi dữ liệu (409), vui lòng thử lại.');
   }
 
-  // Cập nhật hoặc Xóa dòng theo cột ID (cột đầu tiên - index 0)
   async updateOrDeleteById(id, newRowArray = null, retries = 3) {
     for (let i = 0; i < retries; i++) {
       const { rows, sha } = await this.read();
@@ -51,8 +48,7 @@ class GitHubCSV {
       for (let r = 0; r < rows.length; r++) {
         if (r > 0 && rows[r][0] === String(id)) {
           found = true;
-          if (newRowArray) updatedRows.push(newRowArray); // Sửa dòng
-          // Nếu newRowArray === null thì bỏ qua -> Xóa dòng
+          if (newRowArray) updatedRows.push(newRowArray);
         } else {
           updatedRows.push(rows[r]);
         }
@@ -66,7 +62,6 @@ class GitHubCSV {
     throw new Error('Xung đột ghi dữ liệu (409), vui lòng thử lại.');
   }
 
-  // Gửi lệnh PUT lên GitHub
   async commit(textContent, sha, message) {
     const base64 = btoa(unescape(encodeURIComponent(textContent)));
     const body = { message, content: base64, branch: this.branch };
