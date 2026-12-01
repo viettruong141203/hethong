@@ -19,6 +19,7 @@
     th { color: #94a3b8; }
     .row-grid { display: grid; grid-template-columns: 1fr 1fr auto auto; gap: 8px; align-items: start; }
     #status { font-size: 13px; color: #38bdf8; margin-top: 8px; }
+    #tokenBox { display: none; margin-top: 12px; }
     @media (max-width: 600px) {
       .row-grid { grid-template-columns: 1fr; }
     }
@@ -26,12 +27,16 @@
 </head>
 <body>
 
-  <!-- 1. Kết nối Token -->
+  <!-- 1. Trạng thái & Cài đặt Token -->
   <div class="card">
     <h3>1. Kết nối Repo: viettruong141203/hethong</h3>
-    <input id="token" type="password" placeholder="Dán GitHub Token (github_pat_...) vào đây">
-    <button onclick="saveConfig()">Lưu Token & Kết nối</button>
-    <div id="status"></div>
+    <div id="status">Đang kiểm tra kết nối...</div>
+    
+    <!-- Khung này chỉ hiện ra khi trình duyệt chưa có Token -->
+    <div id="tokenBox">
+      <input id="tokenInput" type="password" placeholder="Dán GitHub Token (github_pat_...) vào đây">
+      <button onclick="saveManualToken()">Lưu Token</button>
+    </div>
   </div>
 
   <!-- 2. Form Thêm / Sửa dữ liệu -->
@@ -58,33 +63,45 @@
 
   <script src="github-csv.js"></script>
   <script>
-    const REPO_CONFIG = {
-      owner: 'viettruong141203',
-      repo: 'hethong',
-      path: 'Data.csv',
-      branch: 'main'
-    };
-
+    const STORAGE_KEY = 'gh_token_hethong';
     let db = null;
-    let editingId = null; // Lưu ID dòng đang sửa (null = đang ở chế độ thêm mới)
+    let editingId = null;
 
     window.onload = () => {
-      const savedToken = localStorage.getItem('gh_token_hethong');
-      if (savedToken) {
-        document.getElementById('token').value = savedToken;
-        initDB(savedToken);
+      const urlParams = new URLSearchParams(window.location.search);
+      const urlToken = urlParams.get('token');
+
+      // Nếu mở bằng link có kèm ?token=... -> Tự lưu và làm sạch thanh địa chỉ
+      if (urlToken) {
+        localStorage.setItem(STORAGE_KEY, urlToken.trim());
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+
+      const activeToken = localStorage.getItem(STORAGE_KEY);
+      if (activeToken) {
+        initDB(activeToken);
+      } else {
+        setStatus('Chưa có Token kết nối. Vui lòng nhập Token bên dưới hoặc mở qua link ?token=...');
+        document.getElementById('tokenBox').style.display = 'block';
       }
     };
 
-    function saveConfig() {
-      const token = document.getElementById('token').value.trim();
-      if (!token) return alert('Vui lòng dán Token vào ô trống!');
-      localStorage.setItem('gh_token_hethong', token);
-      initDB(token);
+    function saveManualToken() {
+      const val = document.getElementById('tokenInput').value.trim();
+      if (!val) return alert('Vui lòng dán Token vào ô trống!');
+      localStorage.setItem(STORAGE_KEY, val);
+      document.getElementById('tokenBox').style.display = 'none';
+      initDB(val);
     }
 
     function initDB(token) {
-      db = new GitHubCSV({ ...REPO_CONFIG, token });
+      db = new GitHubCSV({
+        owner: 'viettruong141203',
+        repo: 'hethong',
+        path: 'Data.csv',
+        branch: 'main',
+        token: token
+      });
       loadTable();
     }
 
@@ -104,7 +121,6 @@
       return { id, time };
     }
 
-    // Chuyển sang chế độ Sửa
     function startEdit(id, noiDung, soTien) {
       editingId = id;
       document.getElementById('formTitle').textContent = `2. Đang sửa dòng: ${id}`;
@@ -116,7 +132,6 @@
       document.getElementById('noiDung').focus();
     }
 
-    // Quay về chế độ Thêm mới
     function resetForm() {
       editingId = null;
       document.getElementById('formTitle').textContent = '2. Thêm dữ liệu vào Data.csv';
@@ -179,12 +194,13 @@
         }
         setStatus(`Đã đồng bộ (${rows.length - 1} dòng).`);
       } catch (e) {
-        setStatus('Lỗi: ' + e.message);
+        setStatus('Lỗi: ' + e.message + ' (Kiểm tra lại Token)');
+        document.getElementById('tokenBox').style.display = 'block';
       }
     }
 
     async function handleSaveRow() {
-      if (!db) return alert('Chưa nhập Token kết nối!');
+      if (!db) return alert('Chưa có Token kết nối!');
       const noiDung = document.getElementById('noiDung').value.trim();
       const soTien = document.getElementById('soTien').value.trim();
       if (!noiDung || !soTien) return alert('Nhập đủ nội dung và số tiền!');
@@ -197,11 +213,9 @@
         const { time } = generateMeta();
 
         if (editingId) {
-          // Cập nhật dòng đang chọn (giữ nguyên ID cũ)
           await db.updateOrDeleteById(editingId, [editingId, noiDung, soTien, time]);
           resetForm();
         } else {
-          // Thêm dòng mới
           const { rows } = await db.read();
           if (rows.length === 0) {
             await db.appendRow(['ID', 'NoiDung', 'SoTien', 'ThoiGian']);
