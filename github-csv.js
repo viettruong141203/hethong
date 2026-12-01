@@ -2,7 +2,7 @@ class GitHubCSV {
   constructor({ token, owner, repo, path = 'Data.csv', branch = 'main' }) {
     this.apiUrl = `https://api.github.com/repos/${owner}/${repo}/contents/${path}`;
     this.branch = branch;
-    this.headers = {
+    this.headers = { 
       'Authorization': `Bearer ${token}`,
       'Accept': 'application/vnd.github.v3+json',
       'Content-Type': 'application/json'
