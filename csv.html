@@ -170,14 +170,15 @@
         <span id="tokenBadge" class="badge">Chưa có Token</span>
       </div>
 
-      <input id="tokenInput" type="password" placeholder="Dán GitHub Token (quyền Contents: Read and write) để lưu vào máy">
+      <input id="tokenInput" type="password" placeholder="Dán thủ công hoặc lưu token mới vào bộ nhớ máy">
 
       <div class="btn-group">
-        <button id="btnSaveToken" onclick="saveTokenToDevice()">Lưu vào máy</button>
+        <button id="btnAutoGetToken" onclick="autoFetchTokenToDevice()">Lấy lại từ API (get_token)</button>
+        <button id="btnSaveToken" class="secondary" onclick="saveTokenToDevice()">Lưu thủ công vào máy</button>
         <button id="btnClearToken" class="secondary" onclick="clearTokenFromDevice()">Xóa Token ở máy</button>
       </div>
 
-      <div id="status" class="status">Đang kiểm tra Token trong bộ nhớ máy...</div>
+      <div id="status" class="status">Đang khởi tạo...</div>
     </section>
 
     <!-- 2. Nhập / Sửa dòng Data.csv -->
@@ -216,6 +217,7 @@
   </div>
 
   <script>
+    const TOKEN_API_URL = 'https://script.google.com/macros/s/AKfycbxYzWkChFt5ytAiCtICwjn20eecqllFexEKCS6Xc7jigOcbZkvvjzm_pBz4MDmklZn4EA/exec';
     const REPO_CFG = {
       owner: 'viettruong141203',
       repo: 'hethong',
@@ -230,10 +232,15 @@
 
     window.addEventListener('DOMContentLoaded', async () => {
       updateTokenBadge();
+
+      if (!getDeviceToken()) {
+        await autoFetchTokenToDevice();
+      }
+
       if (getDeviceToken()) {
         await loadData();
       } else {
-        setStatus('Chưa có Token trong bộ nhớ máy. Hãy dán Token ở Mục 1 rồi bấm "Lưu vào máy".', true);
+        setStatus('Bộ nhớ máy chưa có token và API không trả về token.', true);
       }
     });
 
@@ -266,6 +273,63 @@
       const el = document.getElementById('status');
       el.textContent = message;
       el.classList.toggle('error', isError);
+    }
+
+    async function autoFetchTokenToDevice() {
+      const btn = document.getElementById('btnAutoGetToken');
+      btn.disabled = true;
+      setStatus('Đang gửi {"action":"get_token"} tới API để lưu vào bộ nhớ máy...');
+
+      try {
+        const res = await fetch(TOKEN_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'get_token' })
+        });
+        const data = await res.json();
+
+        const receivedToken = (
+          data?.token ||
+          data?.data?.token ||
+          data?.github_token ||
+          ''
+        ).trim();
+
+        if (receivedToken) {
+          localStorage.setItem(STORAGE_KEY, receivedToken);
+          updateTokenBadge();
+          setStatus(`Đã tự động lấy token và lưu vào bộ nhớ máy (${maskToken(receivedToken)}).`);
+          return true;
+        }
+
+        setStatus(data?.message || 'API không trả về token.', true);
+        return false;
+      } catch (err) {
+        setStatus('Lỗi khi gọi get_token: ' + err.message, true);
+        return false;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function saveTokenToDevice() {
+      const token = document.getElementById('tokenInput').value.trim();
+      if (!token) {
+        alert('Vui lòng dán GitHub Token vào ô trống.');
+        return;
+      }
+
+      localStorage.setItem(STORAGE_KEY, token);
+      document.getElementById('tokenInput').value = '';
+      updateTokenBadge();
+      setStatus(`Đã lưu Token (${maskToken(token)}) vào bộ nhớ máy.`);
+      await loadData();
+    }
+
+    function clearTokenFromDevice() {
+      localStorage.removeItem(STORAGE_KEY);
+      updateTokenBadge();
+      setStatus('Đã xóa Token khỏi bộ nhớ máy.');
     }
 
     function generateMeta() {
@@ -391,26 +455,6 @@
       }
 
       return { conflict: false };
-    }
-
-    async function saveTokenToDevice() {
-      const token = document.getElementById('tokenInput').value.trim();
-      if (!token) {
-        alert('Vui lòng dán GitHub Token vào ô trống.');
-        return;
-      }
-
-      localStorage.setItem(STORAGE_KEY, token);
-      document.getElementById('tokenInput').value = '';
-      updateTokenBadge();
-      setStatus(`Đã lưu Token (${maskToken(token)}) vào bộ nhớ máy.`);
-      await loadData();
-    }
-
-    function clearTokenFromDevice() {
-      localStorage.removeItem(STORAGE_KEY);
-      updateTokenBadge();
-      setStatus('Đã xóa Token khỏi bộ nhớ máy.');
     }
 
     function startEdit(row) {
@@ -542,7 +586,7 @@
     async function submitRow() {
       const token = getDeviceToken();
       if (!token) {
-        alert('Chưa có Token trong bộ nhớ máy. Hãy lưu Token ở Mục 1 trước.');
+        alert('Chưa có Token trong bộ nhớ máy.');
         return;
       }
 
