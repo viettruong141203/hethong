@@ -1,527 +1,607 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Đăng ký tài khoản</title>
   <style>
-    :root {
-      --bg: #0b1120;
-      --card: #111827;
-      --border: #1f2937;
-      --input-bg: #090d16;
-      --text: #f9fafb;
-      --muted: #9ca3af;
-      --primary: #2563eb;
-      --primary-hover: #1d4ed8;
-      --success: #059669;
-      --danger: #dc2626;
-      --accent: #38bdf8;
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     }
-
-    * { box-sizing: border-box; }
 
     body {
-      margin: 0;
-      padding: 16px;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.45;
-    }
-
-    .container {
-      max-width: 920px;
-      margin: 0 auto;
-    }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 18px;
-      margin-bottom: 16px;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.28);
-    }
-
-    .card-header {
+      min-height: 100vh;
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 14px;
-      flex-wrap: wrap;
+      justify-content: center;
+      background: linear-gradient(135deg, #eef2ff 0%, #f8fafc 100%);
+      padding: 20px;
+      color: #1e293b;
     }
 
-    h2, h3 {
-      margin: 0;
-      font-size: 17px;
+    .register-card {
+      width: 100%;
+      max-width: 420px;
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 32px 28px;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+      border: 1px solid #e2e8f0;
+    }
+
+    .register-header {
+      margin-bottom: 24px;
+      text-align: center;
+    }
+
+    .register-header h1 {
+      font-size: 24px;
       font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 6px;
     }
 
-    .badge {
-      font-size: 12px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: rgba(56, 189, 248, 0.12);
-      color: var(--accent);
-      border: 1px solid rgba(56, 189, 248, 0.25);
+    .register-header p {
+      font-size: 14px;
+      color: #64748b;
     }
 
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-    }
-
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
+    .form-group {
+      margin-bottom: 18px;
     }
 
     label {
-      font-size: 13px;
-      font-weight: 600;
-      color: #d1d5db;
-    }
-
-    input, select {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 9px;
-      border: 1px solid #374151;
-      background: var(--input-bg);
-      color: var(--text);
+      display: block;
       font-size: 14px;
-      outline: none;
-    }
-
-    input:focus, select:focus {
-      border-color: var(--accent);
-    }
-
-    input[readonly] {
-      color: var(--accent);
       font-weight: 600;
-      letter-spacing: 0.4px;
-      background: #0c1322;
+      margin-bottom: 6px;
+      color: #334155;
     }
 
-    .password-wrap {
+    .input-wrapper {
       position: relative;
       display: flex;
       align-items: center;
     }
 
-    .password-wrap input {
+    input {
+      width: 100%;
+      padding: 11px 14px;
+      font-size: 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      color: #0f172a;
+      background: #fff;
+    }
+
+    input.has-toggle {
       padding-right: 44px;
     }
 
-    .toggle-pw {
+    input:focus {
+      border-color: #4f46e5;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+    }
+
+    input.invalid {
+      border-color: #dc2626;
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1);
+    }
+
+    .toggle-password {
       position: absolute;
-      right: 8px;
-      background: transparent;
+      right: 10px;
+      background: none;
       border: none;
-      color: var(--muted);
+      cursor: pointer;
+      color: #64748b;
+      font-size: 12px;
+      font-weight: 600;
       padding: 4px 6px;
-      font-size: 12px;
-      cursor: pointer;
+      border-radius: 4px;
     }
 
-    .toggle-pw:hover {
-      color: var(--text);
+    .toggle-password:hover {
+      color: #0f172a;
+      background: #f1f5f9;
     }
 
-    .actions {
-      display: flex;
-      gap: 10px;
-      margin-top: 16px;
-      flex-wrap: wrap;
+    .error-message {
+      display: none;
+      font-size: 12.5px;
+      color: #dc2626;
+      margin-top: 5px;
     }
 
-    button {
-      padding: 10px 15px;
-      border-radius: 9px;
-      border: none;
-      background: var(--primary);
-      color: #fff;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
+    .error-message.visible {
+      display: block;
     }
 
-    button:hover {
-      background: var(--primary-hover);
-    }
-
-    button.secondary {
-      background: #1f2937;
-      border: 1px solid #374151;
-    }
-
-    button.secondary:hover {
-      background: #374151;
-    }
-
-    button.btn-del {
-      background: var(--danger);
-      padding: 5px 10px;
-      font-size: 12px;
-      border-radius: 7px;
-    }
-
-    .status {
-      margin-top: 12px;
-      font-size: 13px;
-      color: #34d399;
-      word-break: break-word;
-    }
-
-    .status.error {
-      color: #f87171;
-    }
-
-    .table-wrap {
-      overflow-x: auto;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-    }
-
-    table {
+    .submit-btn {
       width: 100%;
-      border-collapse: collapse;
-      font-size: 13px;
+      padding: 12px;
+      margin-top: 6px;
+      font-size: 15px;
+      font-weight: 600;
+      color: #ffffff;
+      background-color: #4f46e5;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background-color 0.2s, transform 0.05s;
     }
 
-    th, td {
-      padding: 10px 12px;
-      text-align: left;
-      border-bottom: 1px solid #1f2937;
-      white-space: nowrap;
+    .submit-btn:hover:not(:disabled) {
+      background-color: #4338ca;
     }
 
-    th {
-      background: #0f172a;
-      color: var(--muted);
+    .submit-btn:active:not(:disabled) {
+      transform: scale(0.99);
+    }
+
+    .submit-btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .success-banner {
+      display: none;
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      background-color: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+      font-size: 13.5px;
+      line-height: 1.45;
+    }
+
+    .success-banner.visible {
+      display: block;
+    }
+
+    .login-link {
+      margin-top: 20px;
+      text-align: center;
+      font-size: 13.5px;
+      color: #64748b;
+    }
+
+    .login-link a {
+      color: #4f46e5;
+      text-decoration: none;
       font-weight: 600;
     }
 
-    .role-pill {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 600;
-    }
-
-    .role-admin {
-      background: rgba(245, 158, 11, 0.16);
-      color: #fbbf24;
-      border: 1px solid rgba(245, 158, 11, 0.35);
-    }
-
-    .role-user {
-      background: rgba(59, 130, 246, 0.16);
-      color: #60a5fa;
-      border: 1px solid rgba(59, 130, 246, 0.35);
-    }
-
-    @media (max-width: 680px) {
-      body { padding: 10px; }
-      .grid-2 { grid-template-columns: 1fr; }
+    .login-link a:hover {
+      text-decoration: underline;
     }
   </style>
 </head>
 <body>
-  <div class="container">
+  <main class="register-card">
+    <div class="register-header">
+      <h1>Đăng ký tài khoản</h1>
+      <p>Điền thông tin bên dưới để tạo tài khoản mới</p>
+    </div>
 
-    <section class="card">
-      <div class="card-header">
-        <h2>Đăng ký tài khoản</h2>
-        <span class="badge">ID 8 số chống trùng</span>
+    <form id="registerForm" novalidate>
+      <div class="form-group">
+        <label for="fullName">Họ và Tên</label>
+        <input
+          type="text"
+          id="fullName"
+          name="fullName"
+          placeholder="Nguyễn Văn A"
+          autocomplete="name"
+          required
+        />
+        <span class="error-message" id="fullNameError">Vui lòng nhập họ và tên.</span>
       </div>
 
-      <form id="registerForm" onsubmit="handleRegister(event)">
-        <div class="grid-2">
-          <div class="field">
-            <label for="accountId">ID (Tự động 8 chữ số)</label>
-            <input id="accountId" name="id" type="text" readonly>
-          </div>
+      <div class="form-group">
+        <label for="email">E-mail</label>
+        <input
+          type="email"
+          id="email"
+          name="email"
+          placeholder="ten@example.com"
+          autocomplete="email"
+          required
+        />
+        <span class="error-message" id="emailError">Vui lòng nhập địa chỉ e-mail hợp lệ.</span>
+      </div>
 
-          <div class="field">
-            <label for="createdAt">Thời gian (hh:mm:ss dd/mm/yyyy)</label>
-            <input id="createdAt" name="time" type="text" readonly>
-          </div>
-
-          <div class="field">
-            <label for="fullName">Họ và Tên</label>
-            <input id="fullName" name="fullName" type="text" placeholder="Ví dụ: Nguyễn Văn A" required>
-          </div>
-
-          <div class="field">
-            <label for="email">E-mail</label>
-            <input id="email" name="email" type="email" placeholder="ten@domain.com" required>
-          </div>
-
-          <div class="field">
-            <label for="password">Mật khẩu</label>
-            <div class="password-wrap">
-              <input id="password" name="password" type="password" placeholder="Nhập mật khẩu" required minlength="6">
-              <button type="button" class="toggle-pw" onclick="togglePassword()">Hiện</button>
-            </div>
-          </div>
-
-          <div class="field">
-            <label for="role">Phân quyền</label>
-            <select id="role" name="role">
-              <option value="user">user</option>
-              <option value="admin">admin</option>
-            </select>
-          </div>
+      <div class="form-group">
+        <label for="password">Mật khẩu</label>
+        <div class="input-wrapper">
+          <input
+            type="password"
+            id="password"
+            name="password"
+            class="has-toggle"
+            placeholder="Ít nhất 8 ký tự"
+            autocomplete="new-password"
+            required
+          />
+          <button
+            type="button"
+            class="toggle-password"
+            data-target="password"
+            aria-label="Hiện hoặc ẩn mật khẩu"
+          >
+            Hiện
+          </button>
         </div>
+        <span class="error-message" id="passwordError">Mật khẩu phải có ít nhất 8 ký tự.</span>
+      </div>
 
-        <div class="actions">
-          <button type="submit">Đăng ký tài khoản</button>
-          <button type="button" class="secondary" onclick="refreshMeta()">Đổi ID mới</button>
-          <button type="button" class="secondary" onclick="exportCSV()">Tải CSV</button>
+      <div class="form-group">
+        <label for="confirmPassword">Xác nhận mật khẩu</label>
+        <div class="input-wrapper">
+          <input
+            type="password"
+            id="confirmPassword"
+            name="confirmPassword"
+            class="has-toggle"
+            placeholder="Nhập lại mật khẩu"
+            autocomplete="new-password"
+            required
+          />
+          <button
+            type="button"
+            class="toggle-password"
+            data-target="confirmPassword"
+            aria-label="Hiện hoặc ẩn xác nhận mật khẩu"
+          >
+            Hiện
+          </button>
         </div>
-
-        <div id="status" class="status">Sẵn sàng tạo tài khoản mới.</div>
-      </form>
-    </section>
-
-    <section class="card">
-      <div class="card-header">
-        <h3>Danh sách tài khoản đã đăng ký</h3>
-        <span id="totalBadge" class="badge">0 tài khoản</span>
+        <span class="error-message" id="confirmPasswordError">Mật khẩu xác nhận không khớp.</span>
       </div>
 
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Thời gian</th>
-              <th>Họ và Tên</th>
-              <th>E-mail</th>
-              <th>Mật khẩu</th>
-              <th>Phân quyền</th>
-              <th>Thao tác</th>
-            </tr>
-          </thead>
-          <tbody id="accountBody"></tbody>
-        </table>
-      </div>
-    </section>
+      <button type="submit" class="submit-btn" id="submitBtn">Đăng ký</button>
 
-  </div>
+      <div class="success-banner" id="successBanner" role="status" aria-live="polite"></div>
+    </form>
+
+    <div class="login-link">
+      Đã có tài khoản? <a href="#" onclick="return false;">Đăng nhập</a>
+    </div>
+  </main>
 
   <script>
-    const ACCOUNTS_KEY = 'registered_accounts_v1';
+    const TOKEN_API_URL = "https://script.google.com/macros/s/AKfycbxYzWkChFt5ytAiCtICwjn20eecqllFexEKCS6Xc7jigOcbZkvvjzm_pBz4MDmklZn4EA/exec";
+    const REPO_CFG = {
+      owner: "viettruong141203",
+      repo: "hethong",
+      path: "Data.csv",
+      branch: "main"
+    };
+    const STORAGE_KEY = "github_pat_viettruong141203_hethong";
+    const API_BASE = `https://api.github.com/repos/${REPO_CFG.owner}/${REPO_CFG.repo}/contents/${REPO_CFG.path}`;
+    const HEADERS = ["ID", "Thời gian", "Họ và Tên", "E-mail", "Mật khẩu", "Phân quyền"];
+    const DEFAULT_ROLE = "user";
 
-    window.addEventListener('DOMContentLoaded', () => {
-      refreshMeta();
-      renderAccounts();
-      setInterval(() => {
-        if (!document.getElementById('createdAt').dataset.locked) {
-          document.getElementById('createdAt').value = formatNow();
-        }
-      }, 1000);
-    });
+    const form = document.getElementById("registerForm");
+    const fullNameInput = document.getElementById("fullName");
+    const emailInput = document.getElementById("email");
+    const passwordInput = document.getElementById("password");
+    const confirmPasswordInput = document.getElementById("confirmPassword");
+    const submitBtn = document.getElementById("submitBtn");
+    const successBanner = document.getElementById("successBanner");
 
-    function getAccounts() {
-      try {
-        const raw = localStorage.getItem(ACCOUNTS_KEY);
-        const list = raw ? JSON.parse(raw) : [];
-        return Array.isArray(list) ? list : [];
-      } catch {
-        return [];
-      }
-    }
+    const errors = {
+      fullName: document.getElementById("fullNameError"),
+      email: document.getElementById("emailError"),
+      password: document.getElementById("passwordError"),
+      confirmPassword: document.getElementById("confirmPasswordError"),
+    };
 
-    function saveAccounts(list) {
-      localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(list));
-    }
-
-    function formatNow() {
+    function formatDateTime() {
       const now = new Date();
-      const pad = n => String(n).padStart(2, '0');
-      const hh = pad(now.getHours());
-      const mm = pad(now.getMinutes());
-      const ss = pad(now.getSeconds());
+      const pad = (n) => String(n).padStart(2, "0");
+      const yy = String(now.getFullYear()).slice(-2);
+      const mm = pad(now.getMonth() + 1);
       const dd = pad(now.getDate());
-      const MM = pad(now.getMonth() + 1);
-      const yyyy = now.getFullYear();
-      return `${hh}:${mm}:${ss} ${dd}/${MM}/${yyyy}`;
+      const HH = pad(now.getHours());
+      const MM = pad(now.getMinutes());
+      const SS = pad(now.getSeconds());
+      return {
+        yymmdd: `${yy}${mm}${dd}`,
+        timeStr: `${HH}:${MM}:${SS} ${dd}/${mm}/${now.getFullYear()}`
+      };
     }
 
-    // Tạo ID 8 chữ số ngẫu nhiên (10000000 - 99999999) và kiểm tra chống trùng lặp
-    function generateUnique8DigitId(existingList = getAccounts()) {
-      const usedIds = new Set(existingList.map(item => String(item.id)));
-      let candidate = '';
+    // Sinh ID: "YYMMDD" + 6 chữ số ngẫu nhiên, kiểm tra chống trùng lặp
+    function generateUniqueId(rows = []) {
+      const usedIds = new Set();
+      for (let i = 1; i < rows.length; i++) {
+        if (rows[i] && rows[i][0]) {
+          usedIds.add(String(rows[i][0]).trim());
+        }
+      }
+
+      const { yymmdd } = formatDateTime();
+      let candidate = "";
       let guard = 0;
 
       do {
-        const num = Math.floor(10000000 + Math.random() * 90000000);
-        candidate = String(num);
+        const random6 = String(Math.floor(Math.random() * 1000000)).padStart(6, "0");
+        candidate = `${yymmdd}${random6}`;
         guard++;
-      } while (usedIds.has(candidate) && guard < 10000);
+      } while (usedIds.has(candidate) && guard < 100000);
 
       if (usedIds.has(candidate)) {
-        throw new Error('Không thể sinh ID 8 chữ số không trùng lặp.');
+        throw new Error("Không thể sinh ID chống trùng lặp.");
       }
 
       return candidate;
     }
 
-    function refreshMeta() {
-      const accounts = getAccounts();
-      document.getElementById('accountId').value = generateUnique8DigitId(accounts);
-      document.getElementById('createdAt').value = formatNow();
+    function getDeviceToken() {
+      return (localStorage.getItem(STORAGE_KEY) || "").trim();
     }
 
-    function togglePassword() {
-      const input = document.getElementById('password');
-      const btn = document.querySelector('.toggle-pw');
-      const isHidden = input.type === 'password';
-      input.type = isHidden ? 'text' : 'password';
-      btn.textContent = isHidden ? 'Ẩn' : 'Hiện';
-    }
+    async function ensureDeviceToken() {
+      let token = getDeviceToken();
+      if (token) return token;
 
-    function setStatus(msg, isError = false) {
-      const el = document.getElementById('status');
-      el.textContent = msg;
-      el.classList.toggle('error', isError);
-    }
-
-    function handleRegister(event) {
-      event.preventDefault();
-
-      const accounts = getAccounts();
-      const fullName = document.getElementById('fullName').value.trim();
-      const email = document.getElementById('email').value.trim().toLowerCase();
-      const password = document.getElementById('password').value;
-      const role = document.getElementById('role').value;
-      const time = formatNow();
-
-      if (!fullName || !email || !password) {
-        setStatus('Vui lòng nhập đầy đủ Họ và Tên, E-mail và Mật khẩu.', true);
-        return;
-      }
-
-      const emailExists = accounts.some(acc => String(acc.email).toLowerCase() === email);
-      if (emailExists) {
-        setStatus(`E-mail "${email}" đã được đăng ký trước đó.`, true);
-        return;
-      }
-
-      const id = generateUnique8DigitId(accounts);
-      const newAccount = {
-        id,
-        time,
-        fullName,
-        email,
-        password,
-        role
-      };
-
-      accounts.push(newAccount);
-      saveAccounts(accounts);
-
-      document.getElementById('fullName').value = '';
-      document.getElementById('email').value = '';
-      document.getElementById('password').value = '';
-      document.getElementById('role').value = 'user';
-
-      refreshMeta();
-      renderAccounts();
-      setStatus(`Đăng ký thành công tài khoản ID ${id} (${role}) lúc ${time}.`, false);
-    }
-
-    function deleteAccount(id) {
-      if (!confirm(`Xóa tài khoản ID ${id}?`)) return;
-      const updated = getAccounts().filter(acc => String(acc.id) !== String(id));
-      saveAccounts(updated);
-      refreshMeta();
-      renderAccounts();
-      setStatus(`Đã xóa tài khoản ID ${id}.`);
-    }
-
-    function renderAccounts() {
-      const accounts = getAccounts();
-      const tbody = document.getElementById('accountBody');
-      const badge = document.getElementById('totalBadge');
-      tbody.innerHTML = '';
-      badge.textContent = `${accounts.length} tài khoản`;
-
-      if (!accounts.length) {
-        const tr = document.createElement('tr');
-        const td = document.createElement('td');
-        td.colSpan = 7;
-        td.textContent = 'Chưa có tài khoản nào được đăng ký.';
-        td.style.color = '#9ca3af';
-        tr.appendChild(td);
-        tbody.appendChild(tr);
-        return;
-      }
-
-      accounts.forEach(acc => {
-        const tr = document.createElement('tr');
-
-        const tdId = document.createElement('td');
-        tdId.textContent = acc.id;
-
-        const tdTime = document.createElement('td');
-        tdTime.textContent = acc.time;
-
-        const tdName = document.createElement('td');
-        tdName.textContent = acc.fullName;
-
-        const tdEmail = document.createElement('td');
-        tdEmail.textContent = acc.email;
-
-        const tdPass = document.createElement('td');
-        tdPass.textContent = '•'.repeat(Math.min(String(acc.password || '').length, 8)) || '******';
-
-        const tdRole = document.createElement('td');
-        const pill = document.createElement('span');
-        pill.className = `role-pill ${acc.role === 'admin' ? 'role-admin' : 'role-user'}`;
-        pill.textContent = acc.role;
-        tdRole.appendChild(pill);
-
-        const tdAct = document.createElement('td');
-        const btnDel = document.createElement('button');
-        btnDel.className = 'btn-del';
-        btnDel.textContent = 'Xóa';
-        btnDel.onclick = () => deleteAccount(acc.id);
-        tdAct.appendChild(btnDel);
-
-        tr.append(tdId, tdTime, tdName, tdEmail, tdPass, tdRole, tdAct);
-        tbody.appendChild(tr);
+      const res = await fetch(TOKEN_API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "get_token" })
       });
+      const data = await res.json();
+      token = (data?.token || data?.data?.token || data?.github_token || "").trim();
+      if (token) {
+        localStorage.setItem(STORAGE_KEY, token);
+      }
+      return token;
     }
 
-    function toCSVCell(val) {
-      const s = String(val ?? '').replace(/"/g, '""');
-      return /[",\n\r]/.test(s) ? `"${s}"` : s;
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let binary = "";
+      for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+      return btoa(binary);
     }
 
-    function exportCSV() {
-      const accounts = getAccounts();
-      const header = ['ID', 'Thời gian', 'Họ và Tên', 'E-mail', 'Mật khẩu', 'Phân quyền'];
-      const lines = [
-        header.map(toCSVCell).join(','),
-        ...accounts.map(a => [a.id, a.time, a.fullName, a.email, a.password, a.role].map(toCSVCell).join(','))
-      ];
-      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = 'tai_khoan.csv';
-      link.click();
-      URL.revokeObjectURL(url);
+    function base64ToUtf8(b64) {
+      const clean = String(b64 || "").replace(/\n/g, "");
+      const binary = atob(clean);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      return new TextDecoder("utf-8").decode(bytes);
     }
+
+    function toCSVLine(arr) {
+      return arr.map((v) => {
+        const s = String(v ?? "").replace(/"/g, '""');
+        return /[",\n\r]/.test(s) ? `"${s}"` : s;
+      }).join(",");
+    }
+
+    function parseCSVLine(line) {
+      const res = [];
+      let cur = "";
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+          else inQuotes = !inQuotes;
+        } else if (ch === "," && !inQuotes) {
+          res.push(cur); cur = "";
+        } else {
+          cur += ch;
+        }
+      }
+      res.push(cur);
+      return res;
+    }
+
+    async function readGitHubCsv(token) {
+      const url = `${API_BASE}?ref=${encodeURIComponent(REPO_CFG.branch)}&t=${Date.now()}`;
+      const res = await fetch(url, {
+        method: "GET",
+        headers: {
+          "Authorization": `Bearer ${token}`,
+          "Accept": "application/vnd.github+json"
+        },
+        cache: "no-store"
+      });
+      if (res.status === 404) return { rows: [], sha: null };
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(`GitHub GET (${res.status}): ${errData?.message || res.statusText}`);
+      }
+      const data = await res.json();
+      const raw = base64ToUtf8(data.content);
+      const rows = raw.trim()
+        ? raw.trim().split(/\r?\n/).map((line) => parseCSVLine(line))
+        : [];
+      return { rows, sha: data.sha };
+    }
+
+    async function writeGitHubCsv(token, rows, sha, message) {
+      const csvText = rows.map((r) => toCSVLine(r)).join("\n") + "\n";
+      const body = {
+        message,
+        content: utf8ToBase64(csvText),
+        branch: REPO_CFG.branch
+      };
+      if (sha) body.sha = sha;
+
+      const res = await fetch(API_BASE, {
+        method: "PUT",
+        headers: {
+          "Authorization": `Bearer ${token}`,
+          "Accept": "application/vnd.github+json",
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(body)
+      });
+      if (res.status === 409) return { conflict: true };
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(`GitHub PUT (${res.status}): ${errData?.message || res.statusText}`);
+      }
+      return { conflict: false };
+    }
+
+    document.querySelectorAll(".toggle-password").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const targetInput = document.getElementById(btn.dataset.target);
+        const isPassword = targetInput.type === "password";
+        targetInput.type = isPassword ? "text" : "password";
+        btn.textContent = isPassword ? "Ẩn" : "Hiện";
+      });
+    });
+
+    function setFieldError(input, errorEl, message) {
+      input.classList.add("invalid");
+      if (message) errorEl.textContent = message;
+      errorEl.classList.add("visible");
+    }
+
+    function clearFieldError(input, errorEl) {
+      input.classList.remove("invalid");
+      errorEl.classList.remove("visible");
+    }
+
+    function validateForm() {
+      let isValid = true;
+      successBanner.classList.remove("visible");
+
+      const fullName = fullNameInput.value.trim();
+      const email = emailInput.value.trim();
+      const password = passwordInput.value;
+      const confirmPassword = confirmPasswordInput.value;
+
+      clearFieldError(fullNameInput, errors.fullName);
+      clearFieldError(emailInput, errors.email);
+      clearFieldError(passwordInput, errors.password);
+      clearFieldError(confirmPasswordInput, errors.confirmPassword);
+
+      if (!fullName) {
+        setFieldError(fullNameInput, errors.fullName, "Vui lòng nhập họ và tên.");
+        isValid = false;
+      }
+
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!email) {
+        setFieldError(emailInput, errors.email, "Vui lòng nhập địa chỉ e-mail.");
+        isValid = false;
+      } else if (!emailRegex.test(email)) {
+        setFieldError(emailInput, errors.email, "Địa chỉ e-mail không hợp lệ.");
+        isValid = false;
+      }
+
+      if (!password) {
+        setFieldError(passwordInput, errors.password, "Vui lòng nhập mật khẩu.");
+        isValid = false;
+      } else if (password.length < 8) {
+        setFieldError(passwordInput, errors.password, "Mật khẩu phải có ít nhất 8 ký tự.");
+        isValid = false;
+      }
+
+      if (!confirmPassword) {
+        setFieldError(confirmPasswordInput, errors.confirmPassword, "Vui lòng xác nhận mật khẩu.");
+        isValid = false;
+      } else if (password !== confirmPassword) {
+        setFieldError(confirmPasswordInput, errors.confirmPassword, "Mật khẩu xác nhận không khớp.");
+        isValid = false;
+      }
+
+      return isValid;
+    }
+
+    [fullNameInput, emailInput, passwordInput, confirmPasswordInput].forEach((input) => {
+      input.addEventListener("input", () => {
+        input.classList.remove("invalid");
+        errors[input.name].classList.remove("visible");
+        successBanner.classList.remove("visible");
+      });
+    });
+
+    window.addEventListener("DOMContentLoaded", async () => {
+      try {
+        await ensureDeviceToken();
+      } catch (_) {}
+    });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!validateForm()) return;
+
+      submitBtn.disabled = true;
+      successBanner.classList.remove("visible");
+
+      const fullName = fullNameInput.value.trim();
+      const email = emailInput.value.trim().toLowerCase();
+      const password = passwordInput.value;
+
+      try {
+        const token = await ensureDeviceToken();
+        if (!token) {
+          throw new Error("Không tìm thấy token trong bộ nhớ máy hoặc từ API.");
+        }
+
+        let createdId = "";
+        let updated = false;
+
+        for (let attempt = 0; attempt < 3; attempt++) {
+          const { rows, sha } = await readGitHubCsv(token);
+          const emailExists = rows.some(
+            (r, idx) => idx > 0 && String(r[3] || "").trim().toLowerCase() === email
+          );
+          if (emailExists) {
+            setFieldError(emailInput, errors.email, "Địa chỉ e-mail này đã được đăng ký.");
+            throw new Error("E-mail đã tồn tại trong Data.csv.");
+          }
+
+          const nextRows = rows.map((r) => [...r]);
+          if (nextRows.length === 0) {
+            nextRows.push(HEADERS);
+          }
+
+          createdId = generateUniqueId(nextRows);
+          const { timeStr } = formatDateTime();
+          nextRows.push([createdId, timeStr, fullName, email, password, DEFAULT_ROLE]);
+
+          const res = await writeGitHubCsv(
+            token,
+            nextRows,
+            sha,
+            `Register account ${createdId} (${email})`
+          );
+          if (!res.conflict) {
+            updated = true;
+            break;
+          }
+        }
+
+        if (!updated) {
+          throw new Error("Xung đột ghi dữ liệu (409), vui lòng thử lại.");
+        }
+
+        form.reset();
+        successBanner.textContent = `Đăng ký thành công cho ${fullName} (${email})!`;
+        successBanner.classList.add("visible");
+      } catch (err) {
+        if (!errors.email.classList.contains("visible")) {
+          setFieldError(emailInput, errors.email, err.message);
+        }
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
   </script>
 </body>
 </html>
