@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Quản lý Data.csv • viettruong141203/hethong</title>
+  <title>Data.csv • viettruong141203/hethong</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -163,25 +163,24 @@
 <body>
   <div class="container">
 
-    <!-- 1. Lấy & đồng bộ Token vào bộ nhớ máy -->
+    <!-- 1. Token lưu trong bộ nhớ máy -->
     <section class="card">
       <div class="card-header">
-        <h3>1. Token (API get_token → Bộ nhớ máy)</h3>
-        <span id="localBadge" class="badge">Máy: Chưa có</span>
+        <h3>1. Token GitHub (Bộ nhớ máy)</h3>
+        <span id="tokenBadge" class="badge">Chưa có Token</span>
       </div>
 
-      <input id="tokenInput" type="password" placeholder="Nếu bộ nhớ API chưa có token, dán token vào đây để nạp lên...">
+      <input id="tokenInput" type="password" placeholder="Dán GitHub Token (quyền Contents: Read and write) để lưu vào máy">
 
       <div class="btn-group">
-        <button id="btnGetToken" onclick="getTokenAndSaveLocal()">Lấy token (get_token) & Lưu máy</button>
-        <button id="btnPushToken" class="secondary" onclick="pushTokenToApiAndSaveLocal()">Lưu lên API & Lưu máy</button>
-        <button id="btnClearLocal" class="secondary" onclick="clearLocalToken()">Xóa token ở máy</button>
+        <button id="btnSaveToken" onclick="saveTokenToDevice()">Lưu vào máy</button>
+        <button id="btnClearToken" class="secondary" onclick="clearTokenFromDevice()">Xóa Token ở máy</button>
       </div>
 
-      <div id="status" class="status">Đang khởi tạo...</div>
+      <div id="status" class="status">Đang kiểm tra Token trong bộ nhớ máy...</div>
     </section>
 
-    <!-- 2. Nhập / Sửa dữ liệu Data.csv -->
+    <!-- 2. Nhập / Sửa dòng Data.csv -->
     <section class="card">
       <div class="card-header">
         <h3 id="formTitle">2. Nhập dữ liệu vào Data.csv</h3>
@@ -197,7 +196,7 @@
     <!-- 3. Bảng dữ liệu Data.csv -->
     <section class="card">
       <div class="card-header">
-        <h3>3. Dữ liệu Data.csv (viettruong141203/hethong)</h3>
+        <h3>3. Data.csv • viettruong141203/hethong</h3>
         <span id="countBadge" class="badge">0 dòng</span>
       </div>
       <div class="toolbar">
@@ -217,35 +216,46 @@
   </div>
 
   <script>
-    const GAS_URL = 'https://script.google.com/macros/s/AKfycbxYzWkChFt5ytAiCtICwjn20eecqllFexEKCS6Xc7jigOcbZkvvjzm_pBz4MDmklZn4EA/exec';
-    const LOCAL_TOKEN_KEY = 'github_pat_device_memory';
+    const REPO_CFG = {
+      owner: 'viettruong141203',
+      repo: 'hethong',
+      path: 'Data.csv',
+      branch: 'main'
+    };
+    const STORAGE_KEY = 'github_pat_viettruong141203_hethong';
+    const API_BASE = `https://api.github.com/repos/${REPO_CFG.owner}/${REPO_CFG.repo}/contents/${REPO_CFG.path}`;
 
     let allRows = [];
     let editingId = null;
 
     window.addEventListener('DOMContentLoaded', async () => {
-      updateLocalBadge();
-      if (!localStorage.getItem(LOCAL_TOKEN_KEY)) {
-        await getTokenAndSaveLocal(false);
+      updateTokenBadge();
+      if (getDeviceToken()) {
+        await loadData();
+      } else {
+        setStatus('Chưa có Token trong bộ nhớ máy. Hãy dán Token ở Mục 1 rồi bấm "Lưu vào máy".', true);
       }
-      await loadData();
     });
+
+    function getDeviceToken() {
+      return (localStorage.getItem(STORAGE_KEY) || '').trim();
+    }
 
     function maskToken(token) {
       if (!token) return '';
       return token.length > 10 ? `${token.slice(0, 6)}...${token.slice(-4)}` : '******';
     }
 
-    function updateLocalBadge() {
-      const badge = document.getElementById('localBadge');
-      const token = (localStorage.getItem(LOCAL_TOKEN_KEY) || '').trim();
+    function updateTokenBadge() {
+      const badge = document.getElementById('tokenBadge');
+      const token = getDeviceToken();
       if (token) {
-        badge.textContent = `Máy: ${maskToken(token)}`;
+        badge.textContent = `Đã lưu: ${maskToken(token)}`;
         badge.style.color = '#34d399';
         badge.style.borderColor = 'rgba(52, 211, 153, 0.35)';
         badge.style.background = 'rgba(52, 211, 153, 0.12)';
       } else {
-        badge.textContent = 'Máy: Chưa có';
+        badge.textContent = 'Chưa có Token';
         badge.style.color = '#fbbf24';
         badge.style.borderColor = 'rgba(251, 191, 36, 0.35)';
         badge.style.background = 'rgba(251, 191, 36, 0.12)';
@@ -271,99 +281,136 @@
       };
     }
 
-    async function callGasGet(params = {}) {
-      const query = new URLSearchParams({ ...params, t: Date.now() }).toString();
-      const res = await fetch(`${GAS_URL}?${query}`);
-      const data = await res.json();
-      if (data.status !== 'success') {
-        throw new Error(data.message || 'Lỗi từ Apps Script');
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let binary = '';
+      for (let i = 0; i < bytes.length; i++) {
+        binary += String.fromCharCode(bytes[i]);
       }
-      return data;
+      return btoa(binary);
     }
 
-    async function callGasPost(payload) {
-      const res = await fetch(GAS_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload)
+    function base64ToUtf8(b64) {
+      const clean = String(b64 || '').replace(/\n/g, '');
+      const binary = atob(clean);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return new TextDecoder('utf-8').decode(bytes);
+    }
+
+    function toCSVLine(arr) {
+      return arr.map(v => {
+        const s = String(v ?? '').replace(/"/g, '""');
+        return /[",\n\r]/.test(s) ? `"${s}"` : s;
+      }).join(',');
+    }
+
+    function parseCSVLine(line) {
+      const res = [];
+      let cur = '';
+      let inQuotes = false;
+
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') {
+            cur += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (ch === ',' && !inQuotes) {
+          res.push(cur);
+          cur = '';
+        } else {
+          cur += ch;
+        }
+      }
+      res.push(cur);
+      return res;
+    }
+
+    function getGitHubHeaders(token) {
+      return {
+        'Authorization': `Bearer ${token}`,
+        'Accept': 'application/vnd.github+json',
+        'Content-Type': 'application/json'
+      };
+    }
+
+    async function readCsvFromGitHub(token) {
+      const url = `${API_BASE}?ref=${encodeURIComponent(REPO_CFG.branch)}&t=${Date.now()}`;
+      const res = await fetch(url, {
+        method: 'GET',
+        headers: getGitHubHeaders(token),
+        cache: 'no-store'
       });
-      return await res.json();
-    }
 
-    async function getTokenAndSaveLocal(showAlertWhenEmpty = true) {
-      const btn = document.getElementById('btnGetToken');
-      btn.disabled = true;
-      setStatus('Đang gửi {"action":"get_token"} tới API...');
-
-      try {
-        const data = await callGasPost({ action: 'get_token' });
-        if (data.status === 'success' && data.token) {
-          const cleanToken = String(data.token).trim();
-          localStorage.setItem(LOCAL_TOKEN_KEY, cleanToken);
-          updateLocalBadge();
-          setStatus(`Đã lấy token từ API và lưu vào bộ nhớ máy (${maskToken(cleanToken)}).`);
-          return true;
-        }
-
-        const msg = data.message || 'Trong bộ nhớ API chưa có token.';
-        setStatus(`${msg} Hãy dán token vào ô trên rồi bấm "Lưu lên API & Lưu máy".`, true);
-        if (showAlertWhenEmpty) {
-          alert(`${msg}\nHãy dán token vào ô trống để lưu lên bộ nhớ API trước.`);
-        }
-        return false;
-      } catch (err) {
-        setStatus('Lỗi lấy token từ API: ' + err.message, true);
-        return false;
-      } finally {
-        btn.disabled = false;
+      if (res.status === 404) {
+        return { rows: [], sha: null };
       }
+
+      const errData = !res.ok ? await res.json().catch(() => ({})) : null;
+      if (!res.ok) {
+        throw new Error(`GitHub GET (${res.status}): ${errData?.message || res.statusText}`);
+      }
+
+      const data = await res.json();
+      const raw = base64ToUtf8(data.content);
+      const rows = raw.trim()
+        ? raw.trim().split(/\r?\n/).map(line => parseCSVLine(line))
+        : [];
+
+      return { rows, sha: data.sha };
     }
 
-    async function pushTokenToApiAndSaveLocal() {
+    async function commitCsvToGitHub(token, rows, sha, message) {
+      const csvText = rows.map(r => toCSVLine(r)).join('\n') + '\n';
+      const body = {
+        message,
+        content: utf8ToBase64(csvText),
+        branch: REPO_CFG.branch
+      };
+      if (sha) body.sha = sha;
+
+      const res = await fetch(API_BASE, {
+        method: 'PUT',
+        headers: getGitHubHeaders(token),
+        body: JSON.stringify(body)
+      });
+
+      if (res.status === 409) {
+        return { conflict: true };
+      }
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(`GitHub PUT (${res.status}): ${errData?.message || res.statusText}`);
+      }
+
+      return { conflict: false };
+    }
+
+    async function saveTokenToDevice() {
       const token = document.getElementById('tokenInput').value.trim();
       if (!token) {
-        alert('Vui lòng dán token vào ô trống.');
+        alert('Vui lòng dán GitHub Token vào ô trống.');
         return;
       }
 
-      const btn = document.getElementById('btnPushToken');
-      btn.disabled = true;
-      setStatus('Đang lưu token lên bộ nhớ vĩnh viễn của Apps Script...');
-
-      try {
-        const saveRes = await callGasPost({
-          action: 'save_token',
-          token,
-          owner: 'viettruong141203',
-          repo: 'hethong',
-          path: 'Data.csv',
-          branch: 'main'
-        });
-        if (saveRes.status !== 'success') {
-          throw new Error(saveRes.message || 'Không lưu được token lên API.');
-        }
-
-        const getRes = await callGasPost({ action: 'get_token' });
-        const finalToken = (getRes.status === 'success' && getRes.token)
-          ? String(getRes.token).trim()
-          : token;
-
-        localStorage.setItem(LOCAL_TOKEN_KEY, finalToken);
-        updateLocalBadge();
-        document.getElementById('tokenInput').value = '';
-        setStatus(`Đã lưu token lên API và lưu vào bộ nhớ máy (${maskToken(finalToken)}).`);
-        await loadData();
-      } catch (err) {
-        setStatus('Lỗi lưu token: ' + err.message, true);
-      } finally {
-        btn.disabled = false;
-      }
+      localStorage.setItem(STORAGE_KEY, token);
+      document.getElementById('tokenInput').value = '';
+      updateTokenBadge();
+      setStatus(`Đã lưu Token (${maskToken(token)}) vào bộ nhớ máy.`);
+      await loadData();
     }
 
-    function clearLocalToken() {
-      localStorage.removeItem(LOCAL_TOKEN_KEY);
-      updateLocalBadge();
-      setStatus('Đã xóa token khỏi bộ nhớ máy.');
+    function clearTokenFromDevice() {
+      localStorage.removeItem(STORAGE_KEY);
+      updateTokenBadge();
+      setStatus('Đã xóa Token khỏi bộ nhớ máy.');
     }
 
     function startEdit(row) {
@@ -472,13 +519,20 @@
     }
 
     async function loadData() {
-      setStatus('Đang tải dữ liệu từ GitHub qua Apps Script...');
+      const token = getDeviceToken();
+      if (!token) {
+        setStatus('Chưa có Token trong bộ nhớ máy.', true);
+        renderRows([]);
+        return;
+      }
+
+      setStatus('Đang tải Data.csv trực tiếp từ GitHub API...');
       try {
-        const data = await callGasGet({ action: 'read' });
-        allRows = Array.isArray(data.rows) ? data.rows : [];
+        const { rows } = await readCsvFromGitHub(token);
+        allRows = rows;
         applyFilter();
         const rowCount = allRows.length > 1 ? allRows.length - 1 : 0;
-        setStatus(`Đã đồng bộ (${rowCount} dòng trong Data.csv).`);
+        setStatus(`Đã đồng bộ trực tiếp từ GitHub (${rowCount} dòng).`);
       } catch (err) {
         setStatus('Lỗi: ' + err.message, true);
         renderRows([]);
@@ -486,6 +540,12 @@
     }
 
     async function submitRow() {
+      const token = getDeviceToken();
+      if (!token) {
+        alert('Chưa có Token trong bộ nhớ máy. Hãy lưu Token ở Mục 1 trước.');
+        return;
+      }
+
       const noiDung = document.getElementById('noiDung').value.trim();
       const soTien = document.getElementById('soTien').value.trim();
       if (!noiDung || !soTien) {
@@ -498,19 +558,43 @@
       setStatus(editingId ? `Đang cập nhật dòng ${editingId}...` : 'Đang ghi dòng mới lên GitHub...');
 
       try {
-        const { id, time } = generateMeta();
-        const payload = editingId
-          ? { action: 'edit', id: editingId, row: [editingId, noiDung, soTien, time] }
-          : { action: 'add', row: [id, noiDung, soTien, time] };
+        let savedRows = null;
 
-        const data = await callGasPost(payload);
-        if (data.status !== 'success') {
-          throw new Error(data.message || 'Lỗi từ Apps Script');
+        for (let attempt = 0; attempt < 3; attempt++) {
+          const { rows, sha } = await readCsvFromGitHub(token);
+          const nextRows = rows.map(r => [...r]);
+          const { id, time } = generateMeta();
+
+          if (editingId) {
+            const idx = nextRows.findIndex((r, i) => i > 0 && String(r[0]) === String(editingId));
+            if (idx === -1) throw new Error(`Không tìm thấy ID cần sửa: ${editingId}`);
+            nextRows[idx] = [editingId, noiDung, soTien, time];
+          } else {
+            if (nextRows.length === 0) {
+              nextRows.push(['ID', 'NoiDung', 'SoTien', 'ThoiGian']);
+            }
+            nextRows.push([id, noiDung, soTien, time]);
+          }
+
+          const commitMsg = editingId
+            ? `Update ${editingId} in Data.csv`
+            : `Add ${id} to Data.csv`;
+
+          const result = await commitCsvToGitHub(token, nextRows, sha, commitMsg);
+          if (!result.conflict) {
+            savedRows = nextRows;
+            break;
+          }
         }
-        allRows = Array.isArray(data.rows) ? data.rows : allRows;
+
+        if (!savedRows) {
+          throw new Error('Xung đột ghi dữ liệu (409) sau nhiều lần thử, vui lòng thử lại.');
+        }
+
+        allRows = savedRows;
         resetForm();
         applyFilter();
-        setStatus('Đã lưu thành công vào Data.csv.');
+        setStatus('Đã ghi thành công vào Data.csv trên GitHub.');
       } catch (err) {
         setStatus('Lỗi ghi dữ liệu: ' + err.message, true);
       } finally {
@@ -519,18 +603,40 @@
     }
 
     async function deleteRow(id) {
+      const token = getDeviceToken();
+      if (!token) {
+        alert('Chưa có Token trong bộ nhớ máy.');
+        return;
+      }
       if (!confirm(`Xóa dòng có ID ${id}?`)) return;
       if (editingId === id) resetForm();
-      setStatus(`Đang xóa dòng ${id}...`);
 
+      setStatus(`Đang xóa dòng ${id}...`);
       try {
-        const data = await callGasPost({ action: 'delete', id });
-        if (data.status !== 'success') {
-          throw new Error(data.message || 'Lỗi từ Apps Script');
+        let savedRows = null;
+
+        for (let attempt = 0; attempt < 3; attempt++) {
+          const { rows, sha } = await readCsvFromGitHub(token);
+          const beforeCount = rows.length;
+          const filtered = rows.filter((r, i) => i === 0 || String(r[0]) !== String(id));
+          if (filtered.length === beforeCount) {
+            throw new Error(`Không tìm thấy ID cần xóa: ${id}`);
+          }
+
+          const result = await commitCsvToGitHub(token, filtered, sha, `Delete ${id} from Data.csv`);
+          if (!result.conflict) {
+            savedRows = filtered;
+            break;
+          }
         }
-        allRows = Array.isArray(data.rows) ? data.rows : allRows;
+
+        if (!savedRows) {
+          throw new Error('Xung đột ghi dữ liệu (409) sau nhiều lần thử, vui lòng thử lại.');
+        }
+
+        allRows = savedRows;
         applyFilter();
-        setStatus(`Đã xóa dòng ${id}.`);
+        setStatus(`Đã xóa dòng ${id} khỏi Data.csv.`);
       } catch (err) {
         setStatus('Lỗi xóa dòng: ' + err.message, true);
       }
